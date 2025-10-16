@@ -1,7 +1,11 @@
 const urlParams = new URLSearchParams(window.location.search);
 const productId = urlParams.get('id');
+const loader = document.getElementById("loader");
 
 if (productId) {
+ 
+  loader.style.display = "block";
+
   axios.get(`https://dummyjson.com/products/${productId}`)
     .then(response => {
       const product = response.data;
@@ -15,24 +19,31 @@ if (productId) {
       document.getElementById("product-stock").textContent = product.stock;
       document.getElementById("product-brand").textContent = product.brand;
       document.getElementById("product-rating").textContent = product.rating;
-      document.getElementById("product-warranty").textContent = product.warrantyInformation;
-      document.getElementById("product-return").textContent = product.returnPolicy;
-      document.getElementById("product-shipping").textContent = product.shippingInformation;
+      document.getElementById("product-warranty").textContent = product.warrantyInformation || "N/A";
+      document.getElementById("product-return").textContent = product.returnPolicy || "N/A";
+      document.getElementById("product-shipping").textContent = product.shippingInformation || "N/A";
 
       const reviewsContainer = document.getElementById("product-reviews");
-      if(product.reviews.length === 0){
+      reviewsContainer.innerHTML = ""; 
+      if (!product.reviews || product.reviews.length === 0) {
         reviewsContainer.innerHTML = "<p>No reviews yet.</p>";
       } else {
         product.reviews.forEach(r => {
           const div = document.createElement("div");
-          div.classList.add("review-item");
+          div.classList.add("review-item", "mb-2", "p-2", "border", "rounded");
           div.innerHTML = `<strong>${r.reviewerName}</strong> (${new Date(r.date).toLocaleDateString()}): 
                            <span>${r.comment}</span> - Rating: ${r.rating}/5`;
           reviewsContainer.appendChild(div);
         });
       }
     })
-    .catch(error => console.error("Error fetching product:", error));
+    .catch(error => {
+      console.error("Error fetching product:", error);
+      document.body.innerHTML = "<h2>Error loading product!</h2>";
+    })
+    .finally(() => {
+      loader.style.display = "none";
+    });
 } else {
   document.body.innerHTML = "<h2>Product not found!</h2>";
 }

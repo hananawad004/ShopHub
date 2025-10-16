@@ -1,32 +1,33 @@
-
 let currentSort = "title-asc";
 let allProducts = [];
 let currentPage = 1;
 
+const loader = document.getElementById("loader");
+
+const showLoader = () => loader.style.display = "block";
+const hideLoader = () => loader.style.display = "none";
+
 const getProduct = async (page = 1, sortType = currentSort) => {
   currentPage = page;
   const params = new URLSearchParams(window.location.search);
-  const category = params.get("category");
+  const category = params.get("category") || "laptops";
   const limit = 10;
 
   document.getElementById("categoryTitle").textContent = `${category} Products`;
 
   try {
+    showLoader();
+
     const response = await axios.get(`https://dummyjson.com/products/category/${category}`);
     allProducts = response.data.products;
 
+    // sorting
+    if (sortType === "title-asc") allProducts.sort((a, b) => a.title.localeCompare(b.title));
+    else if (sortType === "title-desc") allProducts.sort((a, b) => b.title.localeCompare(a.title));
+    else if (sortType === "price-asc") allProducts.sort((a, b) => a.price - b.price);
+    else if (sortType === "price-desc") allProducts.sort((a, b) => b.price - a.price);
 
-    if (sortType === "title-asc") {
-      allProducts.sort((a, b) => a.title.localeCompare(b.title));
-    } else if (sortType === "title-desc") {
-      allProducts.sort((a, b) => b.title.localeCompare(a.title));
-    } else if (sortType === "price-asc") {
-      allProducts.sort((a, b) => a.price - b.price);
-    } else if (sortType === "price-desc") {
-      allProducts.sort((a, b) => b.price - a.price);
-    }
-
-
+    // pagination
     const start = (page - 1) * limit;
     const end = start + limit;
     const products = allProducts.slice(start, end);
@@ -56,7 +57,7 @@ const getProduct = async (page = 1, sortType = currentSort) => {
       container.appendChild(productCard);
     });
 
-
+    // delete button listeners
     document.querySelectorAll(".delete-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const productId = btn.getAttribute("data-id");
@@ -64,7 +65,7 @@ const getProduct = async (page = 1, sortType = currentSort) => {
       });
     });
 
-    
+    // pagination buttons
     const paginationContainer = document.getElementById("pagination");
     paginationContainer.innerHTML = "";
 
@@ -80,6 +81,8 @@ const getProduct = async (page = 1, sortType = currentSort) => {
 
   } catch (error) {
     console.error("Error fetching products:", error);
+  } finally {
+    hideLoader();
   }
 };
 
@@ -104,18 +107,7 @@ const deleteProduct = async (id) => {
     if (result.isConfirmed) {
       allProducts = allProducts.filter((p) => p.id != id);
       getProduct(currentPage, currentSort);
-
-      swalWithBootstrapButtons.fire({
-        title: "Deleted!",
-        text: "The product has been removed.",
-        icon: "success"
-      });
-    } else if (result.dismiss === Swal.DismissReason.cancel) {
-      swalWithBootstrapButtons.fire({
-        title: "Cancelled",
-        text: "The product is safe :)",
-        icon: "error"
-      });
+      swalWithBootstrapButtons.fire("Deleted!", "The product has been removed.", "success");
     }
   });
 };
@@ -128,6 +120,5 @@ document.querySelectorAll(".sort-option").forEach(option => {
     getProduct(1, currentSort);
   });
 });
-
 
 getProduct();
